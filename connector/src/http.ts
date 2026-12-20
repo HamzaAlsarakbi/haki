@@ -23,9 +23,9 @@ export interface HakiClientConfig {
 
 export function configFromEnv(env: NodeJS.ProcessEnv): HakiClientConfig {
   const rawUrl = env.HAKI_API_URL?.trim();
-  const token = env.HAKI_API_TOKEN?.trim();
+  const token = env.HAKI_API_TOKEN?.trim() || env.HAKI_WORKER_TOKEN?.trim();
   if (!rawUrl || !token) {
-    throw new TransportError('missing_config', 'HAKI_API_URL and HAKI_API_TOKEN are required');
+    throw new TransportError('missing_config', 'HAKI_API_URL and HAKI_API_TOKEN (or HAKI_WORKER_TOKEN) are required');
   }
   const parsed = new URL(rawUrl);
   const isLoopback = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';

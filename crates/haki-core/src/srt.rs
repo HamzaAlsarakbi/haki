@@ -65,6 +65,7 @@ mod tests {
                 speaker: Some("Orwa".into()),
                 ar: "هي حكاية يحكمها الندم.".into(),
                 en: Some("It is a story ruled by regret.".into()),
+                cps: 13.4,
             },
             SubtitleCue {
                 id: 2,
@@ -73,6 +74,7 @@ mod tests {
                 speaker: None,
                 ar: "نياله صاحب النصيب!".into(),
                 en: Some("Lucky whoever gets it!".into()),
+                cps: 12.0,
             },
         ];
 

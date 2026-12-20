@@ -1,0 +1,88 @@
+:root {
+  /* Damascus surface elevation (whisper steps) */
+  --basalt-0: #0e1214;
+  --basalt-1: #13191c;
+  --basalt-2: #192125;
+  --basalt-inset: #0a0d0f;
+
+  /* Warm Ablaq limestone hairlines */
+  --hairline: rgba(237, 230, 214, 0.08);
+  --hairline-strong: rgba(237, 230, 214, 0.15);
+
+  /* Four-tier limestone text hierarchy */
+  --ink-1: #ede6d6;
+  --ink-2: rgba(237, 230, 214, 0.72);
+  --ink-3: rgba(237, 230, 214, 0.46);
+  --ink-4: rgba(237, 230, 214, 0.28);
+
+  /* Damascus brand accents */
+  --qashani: #0b635b;
+  --qashani-bright: #12847a;
+  --qashani-soft: rgba(11, 99, 91, 0.24);
+  --brass: #c8963e;
+  --brass-bright: #e8be6a;
+  --brass-soft: rgba(200, 150, 62, 0.16);
+  --sage-ok: #3ca37c;
+  --sage-soft: rgba(60, 163, 124, 0.14);
+  --naranj-warn: #c46a34;
+  --naranj-soft: rgba(196, 106, 52, 0.16);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--basalt-0);
+  color: var(--ink-1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(60, 163, 124, 0.45);
+  }
+  60% {
+    box-shadow: 0 0 0 6px rgba(60, 163, 124, 0);
+  }
+}
+
+@keyframes tileShimmer {
+  0% {
+    background-position: -160% 0;
+  }
+  100% {
+    background-position: 160% 0;
+  }
+}
+
+@keyframes subtleGlow {
+  0%, 100% {
+    border-color: rgba(200, 150, 62, 0.34);
+  }
+  50% {
+    border-color: rgba(232, 190, 106, 0.68);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

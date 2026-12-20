@@ -1,0 +1,20 @@
+[Unit]
+Description=Haki Parallel Worker Node (5x headless Neon)
+After=haki-server.service
+Wants=haki-server.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hamza/workspaces/haki/connector
+EnvironmentFile=/home/hamza/workspaces/haki/.env
+Environment=PATH=/home/hamza/.local/share/mise/shims:/home/hamza/.local/share/mise/installs/node/26/bin:/home/hamza/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=HAKI_API_URL=http://127.0.0.1:8080/api/v1
+Environment=HAKI_CONCURRENCY=5
+Environment=HAKI_EFFORT=low
+Environment=HAKI_NODE_ID=arch
+ExecStart=/home/hamza/.local/share/mise/installs/node/26/bin/node /home/hamza/workspaces/haki/connector/dist/node-cli.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

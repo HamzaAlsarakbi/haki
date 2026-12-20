@@ -1,0 +1,19 @@
+[Unit]
+Description=Haki Subtitle Server (Plex + YouTube + Embedded Web UI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hamza/workspaces/haki
+EnvironmentFile=/home/hamza/workspaces/haki/.env
+Environment=PATH=/home/hamza/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=HAKI_BIND=127.0.0.1:8080
+Environment=HAKI_DATA_DIR=/home/hamza/.local/share/haki
+Environment=RUST_LOG=info
+ExecStart=/home/hamza/.local/bin/haki
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

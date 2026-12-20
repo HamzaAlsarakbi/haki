@@ -1,0 +1,35 @@
+{
+  "name": "@hamza/haki-connector",
+  "version": "0.1.0",
+  "description": "MCP stdio connector, Levantine subtitling guide, and unattended worker node for Haki",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://git.sarakbi-group.com/hamza/haki.git"
+  },
+  "type": "module",
+  "bin": {
+    "haki-connector": "dist/cli.js",
+    "haki-node": "dist/node-cli.js"
+  },
+  "files": [
+    "dist",
+    "runtime/haki-subtitling"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "26.6.5",
+    "typescript": "7.0.2"
+  }
+}

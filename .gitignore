@@ -1,0 +1,11 @@
+/target
+/connector/node_modules
+/connector/dist
+/web/node_modules
+/web/dist
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+.DS_Store

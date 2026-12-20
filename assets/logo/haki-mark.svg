@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 360 360" width="360" height="360" role="img" aria-label="Haki logo">
+  <title>Haki interlocking Damascus Qashani star and Kufic acoustic bars</title>
+  <defs>
+    <clipPath id="haki-over">
+      <rect x="200" y="91" width="74" height="40" />
+      <rect x="269" y="200" width="40" height="74" />
+      <rect x="126" y="269" width="74" height="40" />
+      <rect x="91" y="126" width="40" height="74" />
+    </clipPath>
+  </defs>
+  <g>
+    <path d="M 96 96 H 304 V 304 H 96 Z M 126 126 V 274 H 274 V 126 Z" fill-rule="evenodd" fill="#0a5c54" />
+    <rect x="100.5" y="100.5" width="199" height="199" fill="none" stroke="#c8963e" stroke-width="2.4" />
+    <rect x="121.5" y="121.5" width="157" height="157" fill="none" stroke="#c8963e" stroke-width="2.4" />
+  </g>
+  <g transform="rotate(45 200 200)">
+    <rect x="96" y="96" width="208" height="208" fill="none" stroke="#0e1214" stroke-width="7" />
+    <rect x="126" y="126" width="148" height="148" fill="none" stroke="#0e1214" stroke-width="7" />
+    <path d="M 96 96 H 304 V 304 H 96 Z M 126 126 V 274 H 274 V 126 Z" fill-rule="evenodd" fill="#0b635b" />
+    <rect x="100.5" y="100.5" width="199" height="199" fill="none" stroke="#c8963e" stroke-width="2.4" />
+    <rect x="121.5" y="121.5" width="157" height="157" fill="none" stroke="#c8963e" stroke-width="2.4" />
+  </g>
+  <g clip-path="url(#haki-over)">
+    <rect x="96" y="96" width="208" height="208" fill="none" stroke="#0e1214" stroke-width="7" />
+    <rect x="126" y="126" width="148" height="148" fill="none" stroke="#0e1214" stroke-width="7" />
+    <path d="M 96 96 H 304 V 304 H 96 Z M 126 126 V 274 H 274 V 126 Z" fill-rule="evenodd" fill="#0a5c54" />
+    <rect x="100.5" y="100.5" width="199" height="199" fill="none" stroke="#c8963e" stroke-width="2.4" />
+    <rect x="121.5" y="121.5" width="157" height="157" fill="none" stroke="#c8963e" stroke-width="2.4" />
+  </g>
+  <g fill="#c8963e">
+    <path d="M 168 166 L 176.5 174.5 L 176.5 225.5 L 168 234 L 159.5 225.5 L 159.5 174.5 Z" />
+    <path d="M 200 142 L 209 151 L 209 249 L 200 258 L 191 249 L 191 151 Z" />
+    <path d="M 232 166 L 240.5 174.5 L 240.5 225.5 L 232 234 L 223.5 225.5 L 223.5 174.5 Z" />
+  </g>
+</svg>

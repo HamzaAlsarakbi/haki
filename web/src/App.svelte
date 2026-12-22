@@ -52,6 +52,7 @@
   let loadError = $state<string | null>(null);
 
   let ytUrlInput = $state('');
+  let showFilter = $state('');
   let newCharAr = $state('');
   let newCharEn = $state('');
   let newCharNote = $state('');
@@ -59,6 +60,28 @@
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   let prevActiveIds = new Set<string>();
+
+  const ARABIC_RE = /[\u0600-\u06FF]/;
+
+  let sortedFilteredShows = $derived.by(() => {
+    const q = showFilter.trim().toLowerCase();
+    const list = shows.filter((s) => {
+      if (!q) return true;
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.title_ar.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) => {
+      const aSub = a.subtitled_count > 0 ? 1 : 0;
+      const bSub = b.subtitled_count > 0 ? 1 : 0;
+      if (aSub !== bSub) return bSub - aSub;
+      const aAr = ARABIC_RE.test(a.title_ar) || ARABIC_RE.test(a.title) ? 1 : 0;
+      const bAr = ARABIC_RE.test(b.title_ar) || ARABIC_RE.test(b.title) ? 1 : 0;
+      if (aAr !== bAr) return bAr - aAr;
+      return a.title.localeCompare(b.title);
+    });
+  });
 
   let currentShow = $derived(shows.find((s) => s.rating_key === selectedNav) ?? null);
   let ytJobs = $derived(jobs.filter((j) => j.source === 'youtube'));
@@ -185,8 +208,9 @@
       shows = res.shows;
       if (!preserveSelection) {
         if (res.shows.length > 0) {
-          selectedNav = res.shows[0].rating_key;
-          await loadShowDetails(res.shows[0]);
+          const initial = sortedFilteredShows[0] ?? res.shows[0];
+          selectedNav = initial.rating_key;
+          await loadShowDetails(initial);
         } else {
           selectedNav = 'youtube';
         }
@@ -455,18 +479,30 @@
 
     <div>
       <div class="rail-label">
-        <span>Plex TV Shows</span>
+        <span>Plex TV Shows ({shows.length})</span>
         <span class={['plex-dot', { off: !plexConfigured }]}>{plexConfigured ? plexHost : 'unconfigured'}</span>
       </div>
-      <div class="nav-list">
+      {#if shows.length > 8}
+        <div class="rail-search">
+          <input
+            type="text"
+            bind:value={showFilter}
+            placeholder="Filter shows (English or Arabic)..."
+            aria-label="Filter Plex TV shows"
+          />
+        </div>
+      {/if}
+      <div class="nav-list shows-scroll">
         {#if loadingShows}
           <div class="rail-empty">Loading library...</div>
         {:else if shows.length === 0}
           <div class="rail-empty">
             {plexConfigured ? 'No TV shows found on Plex.' : 'Set PLEX_URL and PLEX_TOKEN in .env.'}
           </div>
+        {:else if sortedFilteredShows.length === 0}
+          <div class="rail-empty">No matching shows.</div>
         {:else}
-          {#each shows as show (show.rating_key)}
+          {#each sortedFilteredShows as show (show.rating_key)}
             <button
               type="button"
               class="show-btn"
@@ -1083,6 +1119,30 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
+  }
+  .shows-scroll {
+    max-height: 48vh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .rail-search {
+    padding: 0 4px 8px;
+  }
+  .rail-search input {
+    width: 100%;
+    background: var(--basalt-inset);
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    padding: 6px 9px;
+    color: var(--ink-1);
+    font-size: 12px;
+  }
+  .rail-search input:focus {
+    outline: none;
+    border-color: var(--qashani-bright);
+  }
+  .rail-search input::placeholder {
+    color: var(--ink-3);
   }
   .show-btn {
     position: relative;

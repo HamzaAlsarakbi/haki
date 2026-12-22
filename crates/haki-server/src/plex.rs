@@ -38,6 +38,8 @@ struct SectionDir {
 
 #[derive(Debug, Deserialize)]
 struct ShowsContainer {
+    #[serde(rename = "Metadata", default)]
+    metadata: Vec<PlexShowDir>,
     #[serde(rename = "Directory", default)]
     directories: Vec<PlexShowDir>,
 }
@@ -173,7 +175,12 @@ impl PlexClient {
             let list: PlexContainer<ShowsContainer> = self
                 .get_json(&format!("/library/sections/{}/all", dir.key))
                 .await?;
-            for s in list.media_container.directories {
+            let items = if !list.media_container.metadata.is_empty() {
+                list.media_container.metadata
+            } else {
+                list.media_container.directories
+            };
+            for s in items {
                 let show_id = format!("plex_{}", s.rating_key);
                 let title_ar = s.original_title.unwrap_or_default();
                 shows.push(PlexShowItem {
@@ -195,6 +202,44 @@ impl PlexClient {
         let list: PlexContainer<EpisodesContainer> = self
             .get_json(&format!("/library/metadata/{show_rating_key}/allLeaves"))
             .await?;
+
+        // `/allLeaves` omits Media.Part.Stream; fetch full stream lists in batches of 50.
+        let mut streams_by_rk: std::collections::HashMap<String, (bool, bool)> =
+            std::collections::HashMap::new();
+        let all_keys: Vec<String> = list
+            .media_container
+            .metadata
+            .iter()
+            .map(|e| e.rating_key.clone())
+            .collect();
+        for batch in all_keys.chunks(50) {
+            let joined = batch.join(",");
+            if let Ok(detail) = self
+                .get_json::<PlexContainer<EpisodesContainer>>(&format!("/library/metadata/{joined}"))
+                .await
+            {
+                for ep in detail.media_container.metadata {
+                    let mut has_en = false;
+                    let mut has_ar = false;
+                    if let Some(p) = ep.media.first().and_then(|m| m.parts.first()) {
+                        for st in &p.streams {
+                            if st.stream_type == 3 {
+                                let lc = st.language_code.as_deref().unwrap_or("").to_lowercase();
+                                let lang = st.language.as_deref().unwrap_or("").to_lowercase();
+                                if lc == "eng" || lc == "en" || lang.contains("english") {
+                                    has_en = true;
+                                }
+                                if lc == "ara" || lc == "ar" || lang.contains("arabic") {
+                                    has_ar = true;
+                                }
+                            }
+                        }
+                    }
+                    streams_by_rk.insert(ep.rating_key, (has_en, has_ar));
+                }
+            }
+        }
+
         let mut out = Vec::new();
         for ep in list.media_container.metadata {
             let season = ep.parent_index.unwrap_or(1);
@@ -211,22 +256,10 @@ impl PlexClient {
                         .to_string()
                 })
                 .unwrap_or_default();
-            let mut has_en = false;
-            let mut has_ar = false;
-            if let Some(p) = part {
-                for st in &p.streams {
-                    if st.stream_type == 3 {
-                        let lc = st.language_code.as_deref().unwrap_or("").to_lowercase();
-                        let lang = st.language.as_deref().unwrap_or("").to_lowercase();
-                        if lc == "eng" || lc == "en" || lang.contains("english") {
-                            has_en = true;
-                        }
-                        if lc == "ara" || lc == "ar" || lang.contains("arabic") {
-                            has_ar = true;
-                        }
-                    }
-                }
-            }
+            let (has_en, has_ar) = streams_by_rk
+                .get(&ep.rating_key)
+                .copied()
+                .unwrap_or((false, false));
             out.push(PlexEpisodeItem {
                 rating_key: ep.rating_key,
                 season,

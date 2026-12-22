@@ -106,20 +106,28 @@ impl AppState {
             let _ = self.db.set_job_stage(job_id, JobStage::Injecting, None);
             self.emit_job_event(job_id);
 
+            let stem = job
+                .episode_code
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(job_id);
+            let en_name = format!("haki.{stem}.en.srt");
+            let ar_name = format!("haki.{stem}.ar.srt");
+
             let mut upload_errs = Vec::new();
-            if !en_srt.trim().is_empty()
-                && let Err(e) = plex
-                    .upload_subtitle(rk, "English (Haki)", "en", en_srt.into_bytes())
-                    .await
-            {
-                upload_errs.push(format!("EN upload: {e}"));
-            }
             if !ar_srt.trim().is_empty()
                 && let Err(e) = plex
-                    .upload_subtitle(rk, "Arabic (Haki)", "ar", ar_srt.into_bytes())
+                    .upload_subtitle(rk, &ar_name, ar_srt.into_bytes())
                     .await
             {
                 upload_errs.push(format!("AR upload: {e}"));
+            }
+            if !en_srt.trim().is_empty()
+                && let Err(e) = plex
+                    .upload_subtitle(rk, &en_name, en_srt.into_bytes())
+                    .await
+            {
+                upload_errs.push(format!("EN upload: {e}"));
             }
 
             if upload_errs.is_empty() {

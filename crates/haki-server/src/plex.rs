@@ -331,11 +331,11 @@ impl PlexClient {
 
     /// Uploads an external `.srt` subtitle track directly into Plex via HTTP API
     /// (`POST /library/metadata/{rating_key}/subtitles`).
+    /// Plex parses language tags from the filename passed in `title` (e.g. `haki.S01E01.en.srt`).
     pub async fn upload_subtitle(
         &self,
         rating_key: &str,
-        title: &str,
-        language: &str,
+        filename: &str,
         srt_bytes: Vec<u8>,
     ) -> Result<(), PlexError> {
         let url = format!("{}/library/metadata/{rating_key}/subtitles", self.base_url);
@@ -343,14 +343,8 @@ impl PlexClient {
             .http
             .post(&url)
             .header("X-Plex-Token", &self.token)
-            .header("Content-Type", "application/octet-stream")
-            .query(&[
-                ("title", title),
-                ("language", language),
-                ("format", "srt"),
-                ("forced", "0"),
-                ("hearingImpaired", "0"),
-            ])
+            .header("Accept", "text/plain, */*")
+            .query(&[("title", filename), ("format", "srt")])
             .body(srt_bytes)
             .send()
             .await?;

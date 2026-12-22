@@ -382,7 +382,7 @@ impl Database {
         let conn = self.conn.lock().expect("db lock");
         conn.execute(
             "INSERT INTO jobs(id, show_id, source, plex_rating_key, plex_part_key, youtube_url, title, episode_code, duration_ms, stage, created_at, updated_at)
-             VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'preparing', ?10, ?10)",
+             VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'queued', ?10, ?10)",
             params![job_id, show_id, source, plex_rating_key, plex_part_key, youtube_url, title, episode_code, duration_ms as i64, now],
         )?;
         Ok(())

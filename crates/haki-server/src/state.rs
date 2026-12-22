@@ -23,6 +23,7 @@ pub struct AppState {
     pub trust_loopback_ui: bool,
     pub recommended_concurrency: u32,
     pub events: broadcast::Sender<String>,
+    pub prep_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
 impl AppState {
@@ -42,6 +43,7 @@ impl AppState {
             trust_loopback_ui,
             recommended_concurrency: 5,
             events,
+            prep_semaphore: Arc::new(tokio::sync::Semaphore::new(2)),
         }
     }
 

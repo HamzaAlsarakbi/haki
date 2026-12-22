@@ -443,40 +443,7 @@ async fn create_job(
             }
             state.emit_job_event(&job_id);
 
-            let st = state.clone();
-            let jid = job_id.clone();
-            let url_owned = url.to_string();
-            tokio::spawn(async move {
-                let work_dir = st.job_work_dir(&jid);
-                match media::prepare_youtube_audio(&work_dir, &url_owned).await {
-                    Ok(prep) => {
-                        let _ = st.db.set_job_duration(&jid, prep.duration_ms);
-                        let rows: Vec<_> = prep
-                            .chunks
-                            .into_iter()
-                            .map(|c| {
-                                (
-                                    c.chunk_id,
-                                    c.chunk_index,
-                                    c.total_chunks,
-                                    c.offset_ms,
-                                    c.duration_ms,
-                                    c.audio_path.to_string_lossy().to_string(),
-                                    c.audio_sha256,
-                                )
-                            })
-                            .collect();
-                        if let Err(e) = st.db.insert_transcribe_chunks(&jid, &rows) {
-                            let _ = st.db.set_job_stage(&jid, JobStage::Failed, Some(&e.to_string()));
-                        }
-                    }
-                    Err(e) => {
-                        tracing::error!(job_id = %jid, "youtube audio prep failed: {e}");
-                        let _ = st.db.set_job_stage(&jid, JobStage::Failed, Some(&e));
-                    }
-                }
-                st.emit_job_event(&jid);
-            });
+            spawn_youtube_audio_prep(state.clone(), job_id.clone(), url.to_string());
 
             match state.db.get_job_summary(&job_id) {
                 Ok(Some(summary)) => (StatusCode::CREATED, Json(summary)).into_response(),
@@ -517,14 +484,30 @@ fn spawn_plex_episode_job(
 
     let media_url = plex.media_url(part_key);
     let token = plex.token().to_string();
-    let st = state.clone();
-    let jid = job_id.clone();
+    spawn_plex_audio_prep(state.clone(), job_id.clone(), media_url, token);
 
+    state
+        .db
+        .get_job_summary(&job_id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "job missing after create".to_string())
+}
+
+fn spawn_plex_audio_prep(state: AppState, job_id: String, media_url: String, token: String) {
     tokio::spawn(async move {
-        let work_dir = st.job_work_dir(&jid);
+        let Ok(_permit) = state.prep_semaphore.clone().acquire_owned().await else {
+            return;
+        };
+        if state.db.get_job_record(&job_id).ok().flatten().is_none() {
+            return;
+        }
+        let _ = state.db.set_job_stage(&job_id, JobStage::Preparing, None);
+        state.emit_job_event(&job_id);
+
+        let work_dir = state.job_work_dir(&job_id);
         match media::prepare_plex_audio(&work_dir, &media_url, &token).await {
             Ok(prep) => {
-                let _ = st.db.set_job_duration(&jid, prep.duration_ms);
+                let _ = state.db.set_job_duration(&job_id, prep.duration_ms);
                 let rows: Vec<_> = prep
                     .chunks
                     .into_iter()
@@ -540,23 +523,68 @@ fn spawn_plex_episode_job(
                         )
                     })
                     .collect();
-                if let Err(e) = st.db.insert_transcribe_chunks(&jid, &rows) {
-                    let _ = st.db.set_job_stage(&jid, JobStage::Failed, Some(&e.to_string()));
+                if let Err(e) = state.db.insert_transcribe_chunks(&job_id, &rows) {
+                    let _ = state
+                        .db
+                        .set_job_stage(&job_id, JobStage::Failed, Some(&e.to_string()));
                 }
             }
             Err(e) => {
-                tracing::error!(job_id = %jid, "plex audio prep failed: {e}");
-                let _ = st.db.set_job_stage(&jid, JobStage::Failed, Some(&e));
+                tracing::error!(job_id = %job_id, "plex audio prep failed: {e}");
+                let _ = state
+                    .db
+                    .set_job_stage(&job_id, JobStage::Failed, Some(&e));
             }
         }
-        st.emit_job_event(&jid);
+        state.emit_job_event(&job_id);
     });
+}
 
-    state
-        .db
-        .get_job_summary(&job_id)
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "job missing after create".to_string())
+fn spawn_youtube_audio_prep(state: AppState, job_id: String, url_owned: String) {
+    tokio::spawn(async move {
+        let Ok(_permit) = state.prep_semaphore.clone().acquire_owned().await else {
+            return;
+        };
+        if state.db.get_job_record(&job_id).ok().flatten().is_none() {
+            return;
+        }
+        let _ = state.db.set_job_stage(&job_id, JobStage::Preparing, None);
+        state.emit_job_event(&job_id);
+
+        let work_dir = state.job_work_dir(&job_id);
+        match media::prepare_youtube_audio(&work_dir, &url_owned).await {
+            Ok(prep) => {
+                let _ = state.db.set_job_duration(&job_id, prep.duration_ms);
+                let rows: Vec<_> = prep
+                    .chunks
+                    .into_iter()
+                    .map(|c| {
+                        (
+                            c.chunk_id,
+                            c.chunk_index,
+                            c.total_chunks,
+                            c.offset_ms,
+                            c.duration_ms,
+                            c.audio_path.to_string_lossy().to_string(),
+                            c.audio_sha256,
+                        )
+                    })
+                    .collect();
+                if let Err(e) = state.db.insert_transcribe_chunks(&job_id, &rows) {
+                    let _ = state
+                        .db
+                        .set_job_stage(&job_id, JobStage::Failed, Some(&e.to_string()));
+                }
+            }
+            Err(e) => {
+                tracing::error!(job_id = %job_id, "youtube audio prep failed: {e}");
+                let _ = state
+                    .db
+                    .set_job_stage(&job_id, JobStage::Failed, Some(&e));
+            }
+        }
+        state.emit_job_event(&job_id);
+    });
 }
 
 async fn list_jobs(
@@ -627,7 +655,36 @@ async fn retry_job(
                 _ => Json(json!({ "retried": true })).into_response(),
             }
         }
-        Ok(false) => err_json(StatusCode::BAD_REQUEST, "No failed chunks to retry"),
+        Ok(false) => {
+            // Job failed during audio prep before chunks existed: re-run audio prep.
+            let rec = match state.db.get_job_record(&job_id) {
+                Ok(Some(r)) if r.stage == JobStage::Failed => r,
+                Ok(Some(_)) => return err_json(StatusCode::BAD_REQUEST, "Job is not in failed state"),
+                Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+                Err(e) => return err_json(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+            };
+            let _ = state.db.set_job_stage(&job_id, JobStage::Queued, None);
+            state.emit_job_event(&job_id);
+            if rec.source == "plex" {
+                let (Some(plex), Some(part_key)) = (&state.plex, rec.plex_part_key.as_deref()) else {
+                    return err_json(StatusCode::BAD_REQUEST, "Missing Plex configuration or part key");
+                };
+                spawn_plex_audio_prep(
+                    state.clone(),
+                    job_id.clone(),
+                    plex.media_url(part_key),
+                    plex.token().to_string(),
+                );
+            } else if let Some(url) = rec.youtube_url {
+                spawn_youtube_audio_prep(state.clone(), job_id.clone(), url);
+            } else {
+                return err_json(StatusCode::BAD_REQUEST, "Cannot retry job without source media");
+            }
+            match state.db.get_job_summary(&job_id) {
+                Ok(Some(j)) => Json(j).into_response(),
+                _ => Json(json!({ "retried": true })).into_response(),
+            }
+        }
         Err(e) => err_json(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     }
 }

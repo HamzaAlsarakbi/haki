@@ -34,13 +34,21 @@ pub async fn prepare_plex_audio(
     let full_mp3 = work_dir.join("full.mp3");
     let header_arg = format!("X-Plex-Token: {plex_token}\r\n");
 
-    let status = Command::new("ffmpeg")
+    let out = Command::new("ffmpeg")
         .args([
             "-nostdin",
             "-hide_banner",
             "-loglevel",
             "error",
             "-y",
+            "-reconnect",
+            "1",
+            "-reconnect_streamed",
+            "1",
+            "-reconnect_delay_max",
+            "5",
+            "-rw_timeout",
+            "30000000",
             "-headers",
             &header_arg,
             "-i",
@@ -56,12 +64,18 @@ pub async fn prepare_plex_audio(
             "48k",
         ])
         .arg(&full_mp3)
-        .status()
+        .output()
         .await
         .map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
 
-    if !status.success() {
-        return Err(format!("ffmpeg extract failed with status {status}"));
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let detail: String = stderr.trim().chars().take(240).collect();
+        return Err(if detail.is_empty() {
+            format!("ffmpeg extract failed with status {}", out.status)
+        } else {
+            format!("ffmpeg extract failed ({}): {detail}", out.status)
+        });
     }
     slice_audio_on_silences(work_dir, &full_mp3).await
 }

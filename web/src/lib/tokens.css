@@ -52,6 +52,25 @@ input {
   font-family: inherit;
 }
 
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(237, 230, 214, 0.14);
+  border-radius: 99px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(237, 230, 214, 0.14) transparent;
+}
+
 @keyframes pulseRing {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(60, 163, 124, 0.45);

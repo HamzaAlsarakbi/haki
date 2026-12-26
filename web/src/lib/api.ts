@@ -1,3 +1,7 @@
+import { createDemoApi, downloadDemoSrt } from './demo';
+
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+
 export type ChunkState =
   | 'idle'
   | 'prep'
@@ -134,7 +138,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const api = {
+const httpApi = {
   getPlexShows: () => apiFetch<PlexShowsResponse>('/api/v1/plex/shows'),
   getPlexEpisodes: (ratingKey: string) =>
     apiFetch<{ episodes: PlexEpisodeItem[] }>(`/api/v1/plex/shows/${encodeURIComponent(ratingKey)}/episodes`),
@@ -189,6 +193,14 @@ export const api = {
   pauseNode: () => apiFetch<{ paused: boolean }>('/api/v1/control/pause', { method: 'POST' }),
   resumeNode: () => apiFetch<{ paused: boolean }>('/api/v1/control/resume', { method: 'POST' }),
 };
+
+export const api = IS_DEMO ? createDemoApi() : httpApi;
+
+export function triggerSrtDownload(jobId: string, lang: 'en' | 'ar'): void {
+  if (IS_DEMO) {
+    downloadDemoSrt(jobId, lang);
+  }
+}
 
 export function isJobActive(stage: JobStage): boolean {
   return (

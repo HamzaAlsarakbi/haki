@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:demo": "VITE_DEMO=1 vite build --outDir dist-demo",
     "preview": "vite preview --host 127.0.0.1",
+    "preview:demo": "vite preview --outDir dist-demo --host 127.0.0.1",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {

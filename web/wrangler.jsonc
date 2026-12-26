@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "haki-demo",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "haki-demo.hamzaalsarakbi.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./dist-demo",
+    "not_found_handling": "single-page-application"
+  }
+}

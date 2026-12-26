@@ -3,6 +3,8 @@
 /connector/dist
 /web/node_modules
 /web/dist
+/web/dist-demo
+/web/.wrangler
 .env
 .env.*
 *.log

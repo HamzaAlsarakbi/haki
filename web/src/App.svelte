@@ -5,11 +5,13 @@
   import HakiLogo, { type LogoMode } from './lib/components/HakiLogo.svelte';
   import ChunkRibbon from './lib/components/ChunkRibbon.svelte';
   import {
+    IS_DEMO,
     api,
     deriveRibbon,
     formatDurationMs,
     formatTimestampMs,
     isJobActive,
+    triggerSrtDownload,
     type JobSummary,
     type NodeStatusResponse,
     type PlexEpisodeItem,
@@ -272,7 +274,7 @@
       if (activeJobs.length > 0 || selectedNav === 'youtube') {
         void refreshJobs();
       }
-    }, 2500);
+    }, IS_DEMO ? 1400 : 2500);
 
     return () => {
       clearTimeout(bootTimer);
@@ -474,7 +476,7 @@
     >
       <HakiLogo size={36} mode={logoMode} hovered={brandHovered} uid="rail" />
       <span class="brand-name">Haki</span>
-      <span class="brand-tag">Tailscale</span>
+      <span class={['brand-tag', { demo: IS_DEMO }]}>{IS_DEMO ? 'Demo' : 'Tailscale'}</span>
     </div>
 
     <div>
@@ -614,6 +616,16 @@
       </form>
 
       <div class="topbar-actions">
+        {#if IS_DEMO}
+          <a
+            class="btn-sm"
+            href="https://github.com/HamzaAlsarakbi/haki"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>GitHub</span>
+          </a>
+        {/if}
         <button type="button" class="sync-btn" onclick={handleRescan} disabled={rescanning}>
           <svg
             class={['ic', { spin: rescanning }]}
@@ -683,8 +695,28 @@
                         {/if}
                       </div>
                       {#if job.stage === 'done'}
-                        <a class="btn-sm" href={`/api/v1/jobs/${job.job_id}/srt/en`} download>EN .srt</a>
-                        <a class="btn-sm" href={`/api/v1/jobs/${job.job_id}/srt/ar`} download>AR .srt</a>
+                        <a
+                          class="btn-sm"
+                          href={IS_DEMO ? '#srt-en' : `/api/v1/jobs/${job.job_id}/srt/en`}
+                          download={!IS_DEMO ? true : undefined}
+                          onclick={(e) => {
+                            if (IS_DEMO) {
+                              e.preventDefault();
+                              triggerSrtDownload(job.job_id, 'en');
+                            }
+                          }}
+                        >EN .srt</a>
+                        <a
+                          class="btn-sm"
+                          href={IS_DEMO ? '#srt-ar' : `/api/v1/jobs/${job.job_id}/srt/ar`}
+                          download={!IS_DEMO ? true : undefined}
+                          onclick={(e) => {
+                            if (IS_DEMO) {
+                              e.preventDefault();
+                              triggerSrtDownload(job.job_id, 'ar');
+                            }
+                          }}
+                        >AR .srt</a>
                       {:else if job.stage === 'failed'}
                         <button type="button" class="btn-sm" onclick={() => handleRetry(job.job_id)}>Retry</button>
                       {/if}
@@ -955,8 +987,28 @@
                       <span class="insp-sub">Edit any line below and re-inject into Plex on {plexHost}</span>
                     </div>
                     <div class="insp-actions">
-                      <a class="btn-sm" href={`/api/v1/jobs/${inspectedJob.job_id}/srt/en`} download>EN .srt</a>
-                      <a class="btn-sm" href={`/api/v1/jobs/${inspectedJob.job_id}/srt/ar`} download>AR .srt</a>
+                      <a
+                        class="btn-sm"
+                        href={IS_DEMO ? '#srt-en' : `/api/v1/jobs/${inspectedJob.job_id}/srt/en`}
+                        download={!IS_DEMO ? true : undefined}
+                        onclick={(e) => {
+                          if (IS_DEMO && inspectedJob) {
+                            e.preventDefault();
+                            triggerSrtDownload(inspectedJob.job_id, 'en');
+                          }
+                        }}
+                      >EN .srt</a>
+                      <a
+                        class="btn-sm"
+                        href={IS_DEMO ? '#srt-ar' : `/api/v1/jobs/${inspectedJob.job_id}/srt/ar`}
+                        download={!IS_DEMO ? true : undefined}
+                        onclick={(e) => {
+                          if (IS_DEMO && inspectedJob) {
+                            e.preventDefault();
+                            triggerSrtDownload(inspectedJob.job_id, 'ar');
+                          }
+                        }}
+                      >AR .srt</a>
                       <button
                         type="button"
                         class="btn-primary"
@@ -1003,6 +1055,9 @@
                             onfocus={() => (selectedCueId = cue.id)}
                             oninput={() => {
                               dirtyCueIds[cue.id] = true;
+                              const durS = Math.max(0.3, (cue.end_ms - cue.start_ms) / 1000);
+                              const chars = (cue.en ?? '').replace(/\r?\n/g, '').length;
+                              cue.cps = Math.round((chars / durS) * 10) / 10;
                             }}
                           />
                           <div class="ar-cell">{cue.ar}</div>
@@ -1056,6 +1111,12 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  @media (max-width: 820px) {
+    .rail { position: static; height: auto; }
   }
   .brand {
     display: flex;
@@ -1080,6 +1141,11 @@
     padding: 2px 6px;
     border-radius: 4px;
     border: 1px solid var(--hairline);
+  }
+  .brand-tag.demo {
+    color: var(--brass-bright);
+    background: var(--brass-soft);
+    border-color: rgba(200, 150, 62, 0.38);
   }
   .rail-label {
     font-size: 11px;
